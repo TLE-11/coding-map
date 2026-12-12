@@ -34,9 +34,11 @@ const script = scriptMatch[1];
 
 /* ── 提取 MAP-DATA 区间 ── */
 const ds = script.indexOf('MAP-DATA-START');
-const de = script.indexOf('MAP-DATA-END ═', ds);  /* 匹配带边框的结束标记，避免误命中注释提及 */
-if (ds < 0 || de < 0) { console.error('未找到 MAP-DATA-START / MAP-DATA-END 数据区标记'); process.exit(1); }
-const dataRegion = script.slice(ds, de);
+// 手写地图允许缩进。只认 CR/LF 分隔的整行注释，JSON 片段本身也可能带有 U+2028 等分隔符。
+const data = ds < 0 ? '' : script.slice(ds);
+const de = data.search(/[\r\n][ \t]*\/\* ═+ MAP-DATA-END ═+ \*\/[ \t]*(?=[\r\n]|$)/);
+if (de < 0) { console.error('未找到 MAP-DATA-START / MAP-DATA-END 数据区标记'); process.exit(1); }
+const dataRegion = data.slice(0, de);
 
 /* 从数据区提取 const NAME = ... 块（数组做括号深度扫描，字符串做反引号配对） */
 function extractBlock(name) {

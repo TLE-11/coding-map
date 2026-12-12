@@ -10,6 +10,8 @@
 node <技能目录>/scripts/build-map.mjs --data <map-data.json> --out <输出目录> [--slug <slug>] [--force]
 ```
 
+`--slug` 只改输出文件名，支持中文、空格和版本号，例如 `--slug "章节-1.0"`。请使用单个文件名，省略 `.html` 后缀，避免路径分隔符、控制字符、首尾空白和 `#`、`?`、`%`。数据里的 `meta.slug` 仍然只接受以字母或数字开头的 ASCII 字母、数字、连字符和下划线。
+
 JSON 顶层字段：
 
 | 字段 | 说明 |
@@ -18,8 +20,11 @@ JSON 顶层字段：
 | `tabs` | 可选，保留页签数组，如 `["over","seq"]`；省略 = 由提供的图源决定 |
 | `over` / `seq` / `flow` | 各页签的 mermaid 图源字符串；保留的页签必须提供 |
 | `tree` / `docs` / `tour` | 三个数组，规范见下文 |
+| `scenarios` | 可选，按场景逐步高亮路径，详见[增强导览](guides.md) |
 
-脚本行为：契约校验 → 替换 MAP-DATA 区 → 裁剪未保留页签 → 确保 `vendor/mermaid.min.js` 就位 → 自动运行 validate-map.js（非 0 错误退出码 1）。产物已存在拒绝覆盖，`--force` 才覆盖。完整可运行示例见 `assets/example-map.json`（即模板示例数据导出的 JSON）。
+使用构建器时，可选 `meta.ref` 指定 Git 提交，卡片可携带 `source`、`dependsOn` 和 `child`。见[字段约束和维护方式](guides.md)。`meta.guide` 由构建器生成，不要手工填写。
+
+脚本按契约替换 MAP-DATA 区，裁剪未保留的页签，在临时目录运行 validate-map.js。所有页面通过后才写入交付目录并补齐 `vendor/mermaid.min.js`。产物已存在时须显式指定 `--force` 才可覆盖。完整可运行示例见 `assets/example-map.json`。
 
 **方式 B：手工替换数据区**（无 Node 构建环境时）：复制模板到输出目录、复制 vendor，然后手工整体替换数据区。结果必须通过 validate-map.js。
 

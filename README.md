@@ -16,7 +16,7 @@ Code Map 是一个代码地图生成引擎：输入工程上下文——一次�
 - **图例和统计** — 图例取自当前图实际使用的节点样式，省略 `meta.stats` 或传空数组即可隐藏统计
 - **三方联动** — 点任意一处，另外两栏定位高亮，SVG 连线贯穿直达
 - **主线导览** — 顶部"跟着流程走"站点条，6~10 站走完整个主题，只看导览也能理解全貌
-- **零依赖交付** — mermaid 本地打包，单文件 HTML 双击即开：离线可用、可入库存档、可直接发给任何人
+- **离线交付** — 双击根 HTML 浏览。分享时按本次构建返回的 `pages` 选取页面，保留同目录的 `vendor/mermaid.min.js`。快照留在本地供后续更新。
 
 而这一切对生成方只有一个约束：**生成 = 换数据，不改引擎。**给 AI Agent 用，也给你自己用。
 
@@ -62,6 +62,19 @@ LLM 适配器章节图：20 个新增文件、+3278 行，8 站从装配走到�
 
 ## 快速开始
 
+想直接试试场景切换、源码定位和子图，可以在仓库根目录运行图书预约示例。
+
+```bash
+node scripts/build-map.mjs --data assets/guide-example.json --repo . --out /tmp/reservation
+open /tmp/reservation/book-reservation.html
+```
+
+选择「提前一小时取书」或「满 24 小时到馆」，沿高亮路线查看可借数量的变化。点「是否到期」卡片里的「核对源码」看关键行，点「进入子图」拆开看两次判断。也可以搜索「重复扫码」，复制位置后在同一离线页的搜索框粘贴并回车。
+
+要维护已有讲解，用 `--check` 对比快照和当前工作区，在输出的 `review` 对象中保留片段哈希并填写复核结果，再用 `--update` 更新卡片。完整新地图可用 `--before` 与旧版切换对照。查看[数据示例、命令与范围说明](references/guides.md)。源码片段会保存在 HTML 和快照里，分享前核对可见范围。
+
+原有示例及命令仍然可用。
+
 ```bash
 # 1. 体验成品：浏览器打开任意案例
 open case/group-buy-trial-flow-code-map.html
@@ -87,7 +100,7 @@ cp -r coding-map ~/.workbuddy/skills/
 ## 生成管线（它如何工作）
 
 ```
-场景识别 → 素材采集 → 数据构建 → 一致性校验 → 真渲染验收 → 单文件交付
+场景识别 → 素材采集 → 数据构建 → 一致性校验 → 真渲染验收 → 离线交付
    │           │            │             │              │
  场景表定    extract-diff.sh  JSON 契约或    validate-map.js  render-map.mjs
  口径/动线   或源码精读       手工替换       0 错误才继续     CDP 真渲染+SVG/PNG 导出
@@ -114,6 +127,7 @@ cp -r coding-map ~/.workbuddy/skills/
 - **滚动跟随**：滚动左树/右栏后连线必须重绘（issue #3 回归检查；监听必须挂在真实滚动容器 `#tree`/`#docs` 上）
 - 离线自包含检查（零外部请求）+ 运行时异常检查
 - 导出各页签 SVG、三栏全景 PNG、联动预览 PNG 和渲染验证报告 JSON
+- 对构建输出的 `pages` 逐页运行，核对源码展开、位置恢复、场景步骤和关联页面是否存在。开发时用 `node --test tests/*.test.mjs` 运行单元和构建测试，用 `node tests/ui-regression.mjs` 在 Chrome 中检查搜索、筛选、场景联动和分享位置还原。
 
 ## 目录结构
 
@@ -123,13 +137,20 @@ coding-map/
 ├── assets/
 │   ├── code-map-template.html    # 渲染引擎 + 示例数据（MAP-DATA 区间整体替换）
 │   ├── example-map.json          # JSON 数据契约完整示例（build-map.mjs 输入）
+│   ├── guide-example.{js,json}   # 图书预约源码与导览数据
+│   ├── scenarios.js              # 按需内联的场景控制
 │   └── vendor/mermaid.min.js     # 离线 mermaid
 ├── references/
 │   ├── data-spec.md              # 数据契约：MAP_META/TREE/DOCS/TOUR/图源码字段规范、kw 联动规则、mermaid 语法红线
+│   ├── guides.md                 # 增强导览、版本对比与增量维护
 │   └── scenarios.md              # 五种场景的素材来源、badge 语义、TOUR 动线设计
 ├── scripts/
 │   ├── extract-diff.sh           # 采集 git 基线变更（S2/S4 场景素材）
 │   ├── build-map.mjs             # JSON 契约 → 生成 HTML（自动校验，--force 才覆盖）
+│   ├── source-map.mjs            # 读取和校验指定源码行
+│   ├── map-editions.mjs          # 子图、快照与变更传播
+│   ├── publish-map.mjs           # 交付前检查、文件替换与失败回滚
+│   ├── scenarios.mjs             # 场景数据校验
 │   ├── render-map.mjs            # CDP 真渲染验收 + SVG/PNG 导出
 │   └── validate-map.js           # 生成后一致性校验（0 错误才可交付）
 └── case/                         # 两张完整案例图，浏览器直接打开

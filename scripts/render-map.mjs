@@ -49,8 +49,7 @@ function chromePath(explicit) {
   return found;
 }
 
-async function main() {
-  const o = parseArgs(process.argv.slice(2));
+export async function renderMap(o, checkPage) {
   if (o.help) {
     console.log('node render-map.mjs --html <生成的html> [--out 目录] [--width 1920] [--height 1200] [--chrome 可执行文件] [--force]');
     return;
@@ -279,7 +278,7 @@ async function main() {
     report.checks.push('offline-and-no-errors');
 
     /* 10. 导出各页签 SVG（渲染后的真实 SVG，清除联动高亮后导出干净的图） */
-    await evaluate(`document.querySelectorAll('.tnode.active, .doc.active').forEach(n=>n.classList.remove('active'));document.querySelectorAll('.mermaid-box .hl, .mermaid-box .hl2').forEach(n=>n.classList.remove('hl','hl2'))`);
+    await click('#clearBtn');
     for (const t of tabs) {
       const svg = await evaluate(`(function(){const s=document.querySelector('#box-${t} svg');
         if(!s)return null;
@@ -300,6 +299,25 @@ async function main() {
     fs.writeFileSync(path.join(out, names[0]), Buffer.from(shot.data, 'base64'));
     report.files.push(names[0]);
 
+    // 新版能力按数据启用。截图和 SVG 先导出，避免把测试步骤留在全景图上。
+    if (await evaluate("!!document.getElementById('copyLink')")) {
+      const result = await evaluate('(' + checkGuide.toString() + ')()');
+      for (const href of result.links) {
+        const url = new URL(href, pathToFileURL(html));
+        assert(url.protocol === 'file:' && fs.existsSync(url), '关联地图不存在 ' + href);
+      }
+      report.guide = result;
+      report.checks.push('guide-navigation');
+      // 仅测试用例传入额外的页面断言，正常验收兼容旧模板。
+      if (checkPage) {
+        const checks = await evaluate('(' + checkPage.toString() + ')()');
+        const failed = Object.keys(checks).filter(name => !checks[name]);
+        assert(!failed.length, '页面回归失败 ' + failed.join('、'));
+        report.checks.push(...Object.keys(checks));
+      }
+      assert(!requests.some(u => /^https?:/.test(u)) && !exceptions.length,
+        '导览操作发生外部请求或脚本异常 ' + JSON.stringify(exceptions).slice(0, 400));
+    } else assert(!checkPage, '未找到新版导览控件');
     report.success = true;
   } catch (error) {
     report.error = String(error.stack || error);
@@ -317,4 +335,76 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error.stack || String(error)); process.exitCode = 1; });
+// 在已打开的页面中执行。仅访问控件和渲染结果，不依赖模块内部函数。
+async function checkGuide() {
+  const one = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const ensure = (ok, message) => { if (!ok) throw new Error(message); };
+  const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  ensure(!window.__scenarioError, window.__scenarioError);
+  const links = all('.open-map,#breadcrumbs a,#edition a').map(a => a.getAttribute('href'));
+  const snippets = all('.source-snippet');
+  const search = one('#treeSearch');
+  for (const details of snippets) {
+    details.querySelector('summary').click();
+    ensure(details.open && details.querySelector('.line'), '源码折叠或行内容缺失');
+    ensure(details.closest('.doc').classList.contains('active'), '展开源码后未选中对应说明卡');
+    details.open = false;
+  }
+  if (snippets.length) {
+    // 隔离系统剪贴板，回放用户复制位置、换卡片、粘贴后回车的操作。
+    const last = snippets.at(-1);
+    last.querySelector('summary').click();
+    let copied;
+    Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+      writeText: async text => { copied = text; },
+    }});
+    try { await one('#copyLink').onclick(); } finally { delete navigator.clipboard; }
+    ensure(copied && !copied.includes('/') && copied.includes('source=1'), '离线位置应只包含文件名和选中内容');
+    last.open = false;
+    one('#clearBtn').click();
+    search.value = copied;
+    search.dispatchEvent(new Event('input'));
+    search.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    ensure(last.open && last.closest('.doc').classList.contains('active'), '粘贴位置没有还原源码');
+  }
+  const query = one('.doc h3').textContent.trim().slice(-6);
+  search.value = query;
+  search.dispatchEvent(new Event('input'));
+  ensure(one('#matches button'), '无法搜索说明卡 ' + query);
+  one('#matches button').click();
+  ensure(one('.doc.active h3')?.textContent.includes(query), '说明卡搜索定位失败');
+  const doc = one('.doc.active').id;
+  one('#clearBtn').click();
+  location.hash = new URLSearchParams({doc: doc.slice(4)});
+  await tick();
+  ensure(one('.doc.active')?.id === doc, '说明卡链接恢复失败');
+  const picker = one('#scenarioSelect');
+  const routes = {};
+  for (const option of [...picker.options].slice(1)) {
+    picker.value = option.value;
+    picker.dispatchEvent(new Event('change'));
+    const count = Number(one('#scenarioProgress').textContent.split('/')[1]);
+    for (let step = 1; step <= count; step++) {
+      ensure(!one('#scenarioBar').hidden && one('.diagram-wrap.on g.scenario-current') &&
+        one('.doc.active') && one('#scenarioText').textContent &&
+        one('#scenarioProgress').textContent.startsWith(step + ' /'), '场景步骤未联动 ' + option.value + '/' + step);
+      if (step < count) one('#scenarioNext').click();
+    }
+    ensure(count > 0 && one('#scenarioNext').disabled, '场景未在末站停止');
+    const lastDoc = one('.doc.active').id;
+    one('#scenarioExit').click();
+    ensure(!one('.scenario-path,.scenario-active,.scenario-current'), '退出后仍有场景高亮');
+    location.hash = new URLSearchParams({scenario: option.value, step: count});
+    await tick();
+    ensure(one('.doc.active')?.id === lastDoc && one('g.scenario-current'), '场景链接恢复失败');
+    one('#scenarioExit').click();
+    routes[option.value] = count;
+  }
+  return {links, snippets: snippets.length, routes};
+}
+
+if (process.argv[1] && pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url) {
+  try { await renderMap(parseArgs(process.argv.slice(2))); }
+  catch (error) { console.error(error.stack || error); process.exitCode = 1; }
+}

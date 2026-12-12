@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "slug": "book-reservation",
+    "title": "图书预约 · 取书时间如何影响库存",
+    "h1": "图书预约",
+    "subtitle": "教学示例 · 两本可借，预约一本，<b>24 小时</b>内取书",
+    "project": "assets/guide-example.js",
+    "docCap": "取书规则",
+    "docSummary": "同一笔预约，提前一小时和准点到馆，结果有什么不同？",
+    "welcomeSub": "图书馆为你留书 24 小时。到馆时，可借数量会变吗？",
+    "welcomeItems": [
+      {"icon": "📖", "html": "沿着两条路径看，<b>哪一步</b>改变了可借数量。"},
+      {"icon": "⏱", "html": "点开<b>是否到期</b>，核对恰好满 24 小时的处理。"}
+    ]
+  },
+  "tabs": ["over"],
+  "over": "flowchart LR\n  A[\"预约留书<br/>reserve\"] --> B{\"是否到期<br/>collect\"}\n  B -->|未满 24 小时| C[\"办理借阅<br/>borrow\"]\n  B -->|已满 24 小时| D[\"释放库存<br/>release\"]\n  classDef newc fill:#e6f6ec,stroke:#17a45f,stroke-width:2px,color:#0b5c3a\n  classDef warnc fill:#fff4e0,stroke:#e6a23c\n  class A,B,C newc\n  class D warnc",
+  "tree": [
+    {"t":"method", "n":"reserve() 预约留书", "doc":"reserve", "kw":["reserve","预约留书"]},
+    {"t":"method", "n":"collect() 是否到期", "doc":"collect", "kw":["collect","是否到期"]},
+    {"t":"method", "n":"borrow() 办理借阅", "doc":"borrow", "kw":["borrow","办理借阅"]},
+    {"t":"method", "n":"release() 释放库存", "doc":"release", "kw":["release","释放库存"]}
+  ],
+  "docs": [
+    {
+      "id": "reserve", "t": "预约成功就留出一本",
+      "body": "<p class=\"card-lead\">原来有 2 本可借，预约后剩 1 本。读者有 24 小时来取书。</p><p>如果已经没有可借的书，预约会失败。</p>",
+      "source": {"path":"assets/guide-example.js", "start":2, "end":5, "symbol":"reserve", "highlight":[4]}
+    },
+    {
+      "id": "collect", "t": "是否到期，看取书时刻",
+      "body": "<p class=\"card-lead\">读者到馆时，只有待取的预约需要核对时间。</p><p>提前一小时还能借走，刚好满 24 小时就要把书放回可借库存。</p>",
+      "source": {"path":"assets/guide-example.js", "start":7, "end":10, "symbol":"collect", "highlight":[8,9]},
+      "dependsOn": ["borrow","release"],
+      "child": {
+        "meta": {
+          "slug": "pickup-check",
+          "title": "图书预约 · 取书时的两次判断",
+          "h1": "取书时的两次判断",
+          "subtitle": "先看预约状态，再看截止时间",
+          "project": "guide-example.js · collect",
+          "docCap": "判断条件",
+          "welcomeSub": "为什么重复扫码不会多放回一本书？",
+          "welcomeItems": [
+            {"icon":"📖", "html":"从<b>核对状态</b>开始，看看哪些预约可以继续处理。"},
+            {"icon":"⏱", "html":"对照<b>比较时间</b>中的大于等于号，找出到期边界。"}
+          ]
+        },
+        "tabs": ["over"],
+        "over": "flowchart LR\n  P{\"核对状态<br/>pending\"} -->|待取| Q[\"比较时间<br/>isExpired\"]\n  P -->|已借出或已到期| R[\"保留结果<br/>collect\"]\n  classDef newc fill:#e6f6ec,stroke:#17a45f,stroke-width:2px,color:#0b5c3a\n  classDef warnc fill:#fff4e0,stroke:#e6a23c\n  class P,Q newc\n  class R warnc",
+        "tree": [
+          {"t":"method", "n":"pending() 核对状态", "doc":"pending", "kw":["pending","核对状态"]},
+          {"t":"method", "n":"isExpired() 比较时间", "doc":"deadline", "kw":["isExpired","比较时间"]},
+          {"t":"method", "n":"collect() 保留结果", "doc":"unchanged", "kw":["collect","保留结果"]}
+        ],
+        "docs": [
+          {
+            "id":"pending", "t":"预约还在等待读者取书吗？",
+            "body":"<p class=\"card-lead\">只有状态为「待取」时，才需要比较取书时间和截止时间。</p>",
+            "source":{"path":"assets/guide-example.js", "start":12, "end":14, "symbol":"pending", "highlight":[13]}
+          },
+          {
+            "id":"deadline", "t":"恰好满 24 小时也算到期",
+            "body":"<p class=\"card-lead\">从第 0 小时开始留书，截止时间就是第 24 小时。</p><p>第 23 小时还可以取书，第 24 小时满足 <code>hour &gt;= hold.deadline</code>，预约到期。</p>",
+            "source":{"path":"assets/guide-example.js", "start":16, "end":18, "symbol":"isExpired", "highlight":[17]}
+          },
+          {
+            "id":"unchanged", "t":"重复扫码保留上次结果",
+            "body":"<p class=\"card-lead\">传入已处理的预约时，函数直接返回。例如上次已把可借数量恢复到 2 本，再扫一次仍是 2 本。</p>",
+            "source":{"path":"assets/guide-example.js", "start":7, "end":10, "symbol":"collect", "highlight":[8]},
+            "dependsOn":["pending"]
+          }
+        ],
+        "tour": [
+          {"tab":"over", "tree":"pending", "sl":"查状态", "title":"第 1 站 · 先看状态", "text":"如果上次已经借出或释放了这本书，直接返回原结果。只有待取的预约继续往下走。"},
+          {"tab":"over", "tree":"isExpired", "sl":"查时间", "title":"第 2 站 · 再比时间", "text":"注意比较符里的等号。取书时刻刚好等于截止时间，预约也已到期。"},
+          {"tab":"over", "tree":null, "sl":"重复扫码", "title":"第 3 站 · 再扫一次", "text":"把上次返回的已到期预约再交给 collect。第一步就会返回，可借数量不变。"}
+        ]
+      }
+    },
+    {
+      "id": "borrow", "t": "取书时只改预约状态",
+      "body": "<p class=\"card-lead\">把「待取」改为「已借出」，仍有 1 本可借。</p><p>读者拿走的是预约时留出的那一本，再扣一次就会少算 1 本。</p>",
+      "source": {"path":"assets/guide-example.js", "start":20, "end":22, "symbol":"borrow", "highlight":[21]}
+    },
+    {
+      "id": "release", "t": "到期后把书放回可借库存",
+      "body": "<p class=\"card-lead\">处理到期的预约时，可借数量从 1 本恢复到 2 本，状态改为「已到期」。</p><p>示例在读者到馆时检查时间，没有后台计时任务。</p>",
+      "source": {"path":"assets/guide-example.js", "start":24, "end":26, "symbol":"release", "highlight":[25]}
+    }
+  ],
+  "tour": [
+    {"tab":"over", "tree":null, "sl":"起点", "title":"第 1 站 · 同一笔预约", "text":"书架上有两本相同的书。沿两条分支看，一个小时的差别会怎样改变结果。"},
+    {"tab":"over", "tree":"reserve", "sl":"留书", "title":"第 2 站 · 先留出一本", "text":"读者在第 0 小时预约。可借数量从 2 本减到 1 本，截止时间定在第 24 小时。"},
+    {"tab":"over", "tree":"collect", "sl":"到馆", "title":"第 3 站 · 到馆时检查预约", "text":"先确认状态仍是待取，再比较取书时刻和截止时间。打开子图可以查看这两次判断。"},
+    {"tab":"over", "tree":"borrow", "sl":"取书", "title":"第 4 站 · 提前一小时取书", "text":"读者拿走预留的那一本。状态改为已借出，另一本仍然可借。"},
+    {"tab":"over", "tree":null, "sl":"对照", "title":"第 5 站 · 晚一小时会怎样？", "text":"刚好满 24 小时，读者已不能凭这笔预约取书。看橙色分支，释放库存后两本都可以再借。"}
+  ],
+  "scenarios": [
+    {
+      "id":"on-time", "title":"提前一小时取书", "tab":"over",
+      "steps":[
+        {"node":"A", "doc":"reserve", "text":"读者预约一本书，图书馆为他保留 24 小时。", "state":"可借 2 → 1 本 · 待取"},
+        {"node":"B", "doc":"collect", "text":"读者在预约后 23 小时到馆，还能取书。", "state":"23 < 24 · 剩余 1 小时"},
+        {"node":"C", "doc":"borrow", "text":"读者拿走留好的书，可借数量保持不变。", "state":"待取 → 已借出 · 可借 1 本"}
+      ]
+    },
+    {
+      "id":"expired", "title":"满 24 小时到馆", "tab":"over",
+      "steps":[
+        {"node":"A", "doc":"reserve", "text":"从同样的两本书开始，预约一本。", "state":"可借 2 → 1 本 · 待取"},
+        {"node":"B", "doc":"collect", "text":"读者恰好在截止时刻到馆，预约已经到期。", "state":"24 = 24 · 剩余 0 小时"},
+        {"node":"D", "doc":"release", "text":"图书馆把预留的书放回可借库存。", "state":"待取 → 已到期 · 可借 1 → 2 本"}
+      ]
+    }
+  ]
+}

@@ -80,6 +80,41 @@
   .hbtn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
   .hbtn .key { opacity: .55; font-size: 10px; margin-left: 3px; }
   .panel-toggle { display: none; }
+  #guideTools { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+    padding: 7px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text-2); }
+  #guideTools a, .open-map { color: var(--accent-deep); text-decoration: none; }
+  #guideTools a:hover, .open-map:hover { text-decoration: underline; }
+  #breadcrumbs { overflow-wrap: anywhere; }
+  #breadcrumbs:empty, #edition:empty { display: none; }
+  #copyLink { margin-left: auto; }
+  #guideTools .hbtn, #scenarioBar button { padding: 4px 10px; font: inherit; }
+  #scenarioSelect { max-width: min(85vw, 320px); color: var(--accent-deep); background: var(--accent-soft); }
+  #scenarioBar:not([hidden]) { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px; background: #f0f6ff; border-bottom: 1px solid #cfdef7; font-size: 12px; }
+  #scenarioBar button { border: 1px solid #c6d6f1; border-radius: 6px; background: #fff; cursor: pointer; }
+  #scenarioBar button:disabled { opacity: .45; cursor: default; }
+  .scenario-copy { flex: 1 1 155px; line-height: 1.6; max-height: 7em; overflow: auto; }
+  #scenarioState:not([hidden]) { display: block; color: var(--accent-deep); font-weight: 600; }
+  .scenario-active :is(g.node, path.flowchart-link, g.edgeLabel):not(.scenario-path) { opacity: .18; }
+  .scenario-active path.scenario-path { stroke: var(--accent) !important; stroke-width: 3px !important; }
+  .scenario-active g.scenario-current { filter: drop-shadow(0 0 5px #3574f0); }
+  .scenario-active g.scenario-current > :is(rect,polygon,path,circle) {
+    stroke: var(--accent) !important; stroke-width: 3.5px !important; }
+  #edition { display: flex; align-items: center; gap: 8px; }
+  .open-map { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; }
+  .change-tag { display: inline-block; color: #975000; background: var(--amber-soft);
+    padding: 3px 7px; margin-bottom: 6px; border-radius: 5px; font-size: 11px; overflow-wrap: anywhere; }
+  .tnode.changed .name::before { content: '● '; color: var(--amber); }
+  .mermaid-box:not(.scenario-active) .changed { filter: drop-shadow(0 0 4px #eba540); }
+  .mermaid-box .search-focus { outline: 2px solid var(--orange); outline-offset: 3px; }
+  .doc p { line-height: 1.65; }
+  .doc p + p { margin-top: 5px; color: var(--text-2); }
+  @media (max-width: 540px) {
+    #scenarioBar .scenario-copy { order: -1; flex-basis: 100%; }
+    #guideTools { padding-inline: 10px; gap: 6px; }
+    #guideTools .hbtn, #scenarioBar button { padding-inline: 6px; }
+  }
 
   /* ══════════ 三栏舞台 ══════════ */
   .stage {
@@ -117,6 +152,12 @@
     font-size: 12px; color: var(--text); font-family: var(--sans); }
   .tree-search input::placeholder { color: #b3bac4; }
   .tree-search .cnt { flex: none; font-family: var(--mono); font-size: 9.5px; color: var(--text-3); }
+  #matches { overflow: auto; max-height: 30vh; }
+  #matches button { display: block; cursor: pointer; font-size: 12px; line-height: 1.6;
+    border: 0; border-radius: 5px; color: var(--text-2); padding: 5px 7px; text-align: left;
+    width: 100%; background: none; overflow-wrap: anywhere; }
+  #matches button:hover, #matches button:focus { background: var(--accent-soft); color: var(--accent-deep); }
+  #matches mark { background: #ffedbb; }
   .tree-tools { display: flex; gap: 5px; margin-top: 8px; }
   .ttool { flex: 1; text-align: center; font-size: 10.5px; padding: 4px 0; border-radius: 6px;
     border: 1px solid var(--border); background: var(--panel); color: var(--text-2);
@@ -307,6 +348,15 @@
   .doc .card-evidence summary { cursor: pointer; width: fit-content; }
   .doc .card-evidence div { display: flex; flex-wrap: wrap; gap: 5px 14px; padding-top: 7px; }
   .doc .card-evidence a { color: inherit; overflow-wrap: anywhere; }
+  .source-snippet summary { overflow-wrap: anywhere; line-height: 1.6; }
+  .source-snippet pre { margin-top: 8px; color: #263956; font: 11px/1.75 var(--mono);
+    background: #f5f8fc; max-height: 320px; overflow: auto; padding-block: 6px; border-radius: 6px; }
+  .source-snippet .line { display: block; padding-inline: 8px; }
+  .source-snippet .focus { background: #ffedbb; box-shadow: inset 3px 0 #d89a15; }
+  .source-snippet .search-hit { background: #ffdfc2; box-shadow: inset 3px 0 var(--orange); }
+  .source-snippet .num { display: inline-block; color: #6c7991; user-select: none;
+    text-align: right; min-width: 3ch; margin-right: 12px; }
+  .source-snippet small { display: block; margin-top: 5px; color: var(--text-2); overflow-wrap: anywhere; }
 
   /* ══════════ 导览卡片 ══════════ */
   .tour {
@@ -414,6 +464,13 @@
   <button class="hbtn panel-toggle" aria-controls="treePanel" aria-expanded="false">工程树</button>
   <button class="hbtn panel-toggle" aria-controls="docPanel" aria-expanded="false">说明卡</button>
 </header>
+<nav id="guideTools" aria-label="地图导航">
+  <span id="breadcrumbs"></span>
+  <span id="edition"></span>
+  <select class="hbtn" id="scenarioSelect" aria-label="选择场景" hidden><option value="">选择场景</option></select>
+  <button class="hbtn" id="copyLink" title="复制页签、说明卡或步骤。离线位置可粘贴到同页搜索框，按回车打开">复制当前位置</button>
+</nav>
+<div id="scenarioBar" hidden></div>
 
 <div class="stage" id="stage">
   <aside id="treePanel">
@@ -421,9 +478,10 @@
       <div class="tree-title">Project <span class="proj">cn.xiaofuge.deepseek.harness</span></div>
       <div class="tree-search">
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6 L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <input id="treeSearch" placeholder="搜索类 / 方法…" spellcheck="false">
+        <input id="treeSearch" type="search" placeholder="搜类名、规则、错误码、配置…" aria-label="搜索本页" spellcheck="false">
         <span class="cnt" id="searchCount"></span>
       </div>
+      <div id="matches" aria-live="polite"></div>
       <div class="tree-tools">
         <div class="ttool" id="btnExpandAll">⊞ 展开全部</div>
         <div class="ttool" id="btnCollapseAll">⊟ 折叠全部</div>
@@ -939,6 +997,9 @@ const TOUR = [
 /* ════════ MAP-DATA-END ════════ */
 
 /* ════════ 引擎固定区（一般无需改动） ════════ */
+const guide = typeof MAP_META !== 'undefined' && MAP_META.guide || {};
+let scenario;
+/* SCENARIO-ENGINE */
 
 /* ════════ MAP_META 元信息注入（读取数据区 MAP_META，填充到 DOM） ════════ */
 (function applyMeta() {
@@ -1059,10 +1120,13 @@ function buildBranch(item, depth) {
   if (item.doc) {
     row.addEventListener('click', e => {
       e.stopPropagation();
+      exitGuide();
       expandAncestors(row);
       setActive(row, true);
     });
-    row.addEventListener('mouseenter', () => setActive(row, false));
+    row.addEventListener('mouseenter', () => {
+      if (canPreview()) setActive(row, false);
+    });
   } else if (hasKids) {
     row.addEventListener('click', e => { e.stopPropagation(); toggle(); });
   }
@@ -1113,7 +1177,7 @@ document.getElementById('btnExpandAll').addEventListener('click', () => {
 });
 document.getElementById('btnCollapseAll').addEventListener('click', () => {
   document.querySelectorAll('.tbranch').forEach(b => { if (b.dataset.t !== 'module') b.classList.add('closed'); });
-  setActive(null, false);
+  if (!scenario?.current()) setActive(null, false);
 });
 document.getElementById('btnCollapseMethods').addEventListener('click', () => {
   document.querySelectorAll('.tbranch').forEach(b => {
@@ -1124,7 +1188,95 @@ document.getElementById('btnCollapseMethods').addEventListener('click', () => {
 /* ══════════════ 树搜索过滤 ══════════════ */
 const searchInput = document.getElementById('treeSearch');
 const searchCount = document.getElementById('searchCount');
+const matchList = document.getElementById('matches');
+const searchIndex = [];
+function indexContent() {
+  for (const doc of DOCS) {
+    const card = document.getElementById('doc-' + doc.id);
+    const snippet = doc.source?.lines && card.querySelector(':scope > .source-snippet');
+    const text = [...card.childNodes].filter(node => node !== snippet).map(node => node.textContent).join(' ');
+    searchIndex.push({label: doc.t, text, open: () => focusDoc(doc.id), id: doc.id});
+    if (!snippet) continue;
+    // 按原始源码行建索引，排除界面上的行号和跨行拼接的伪命中。
+    const lines = snippet.querySelector('pre').children;
+    doc.source.lines.forEach((code, i) => {
+      searchIndex.push({label: doc.t + ' · L' + (doc.source.start + i), text: code, id: doc.id, open: () => {
+        focusDoc(doc.id, true);
+        const line = lines[i];
+        line.classList.add('search-hit');
+        line.scrollIntoView({block: 'center', inline: 'nearest'});
+      }});
+    });
+    const header = [snippet.querySelector('summary').textContent, snippet.querySelector('small').textContent];
+    searchIndex.push({label: doc.t, text: header.join(' '), open: () => focusDoc(doc.id, true), id: doc.id});
+  }
+  TOUR.forEach((s,i) => {
+    const template = document.createElement('template');
+    template.innerHTML = s.text;
+    searchIndex.push({label: s.sl, text: [s.sl, s.title, template.content.textContent].join(' '), open: () => goStep(i)});
+  });
+  for (const s of guide.scenarios || []) {
+    s.steps.forEach((step,i) => searchIndex.push({label: s.title + ' · 第 ' + (i + 1) + ' 步',
+      text: [s.title, step.text, step.state].join(' '), open: () => scenario?.select(s.id, i)}));
+  }
+  // 包含只写在图上的错误码、分支文案和时序消息。
+  for (const tab of TABS) {
+    const box = document.getElementById('box-' + tab);
+    // 新增标签排在旧索引之后，保留已复制的位置。参与方按组收录，避免多行文字重复命中。
+    const labels = new Set(box.querySelectorAll('g.node, g.edgeLabel, text.messageText, text.noteText, g.actor'));
+    box.querySelectorAll('g[data-et="participant"], text.loopText, text.labelText').forEach(g => labels.add(g));
+    box.querySelectorAll('g.cluster-label').forEach(g => labels.add(g));
+    [...labels].forEach((g, index) => {
+      const text = g.textContent.trim();
+      if (!text) return;
+      const label = document.querySelector('.tab[data-tab="' + tab + '"]').textContent;
+      searchIndex.push({label, text, tab, index, open: () => {
+        setActive(null, false);
+        selectTab(tab);
+        g.classList.add('search-focus');
+        g.dataset.index = index;
+        requestAnimationFrame(() => g.scrollIntoView({block: 'center', inline: 'center'}));
+      }});
+    });
+  }
+}
+function clearSearch() {
+  if (!searchInput.value) return;
+  searchInput.value = '';
+  searchInput.dispatchEvent(new Event('input'));
+}
+function searchContent(q) {
+  const matches = [];
+  for (const entry of searchIndex) {
+    const pos = entry.text.toLowerCase().indexOf(q);
+    if (pos < 0) continue;
+    matches.push(entry);
+    const button = document.createElement('button');
+    const mark = document.createElement('mark');
+    mark.textContent = entry.text.slice(pos, pos + q.length);
+    button.append(entry.label + ' · ' + entry.text.slice(Math.max(0, pos - 10), pos), mark,
+      entry.text.slice(pos + q.length, pos + q.length + 16));
+    button.onclick = () => {
+      exitGuide();
+      clearSearch();
+      showPanel('');
+      entry.open();
+    };
+    matchList.append(button);
+  }
+  return matches;
+}
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    const prefix = location.pathname.split('/').pop() + '#';
+    const input = searchInput.value.trim();
+    if (input.startsWith(prefix)) restoreLocation(input.slice(prefix.length));
+    else matchList.firstElementChild?.click();
+  }
+  if (e.key === 'Escape') clearSearch();
+});
 searchInput.addEventListener('input', () => {
+  matchList.replaceChildren();
   const q = searchInput.value.trim().toLowerCase();
   const branches = [...document.querySelectorAll('.tbranch')];
   const rows = [...document.querySelectorAll('.tnode')];
@@ -1132,7 +1284,7 @@ searchInput.addEventListener('input', () => {
   rows.forEach(r => {
     const info = JSON.parse(r.dataset.item || '{}');
     const nameEl = r.querySelector('.name');
-    if (nameEl && nameEl.textContent !== info.n) nameEl.textContent = info.n;
+    if (nameEl && (nameEl.childElementCount || nameEl.textContent !== info.n)) nameEl.textContent = info.n;
   });
   if (!q) {
     branches.forEach(b => b.classList.remove('fhide'));
@@ -1140,9 +1292,11 @@ searchInput.addEventListener('input', () => {
     return;
   }
   const matchRows = new Set();
+  const matches = searchContent(q);
+  const matchedDocs = new Set(matches.map(m => m.id).filter(Boolean));
   rows.forEach(r => {
     const info = JSON.parse(r.dataset.item || '{}');
-    if ((info.n || '').toLowerCase().includes(q)) matchRows.add(r);
+    if ((info.n || '').toLowerCase().includes(q) || matchedDocs.has(info.doc)) matchRows.add(r);
   });
   /* 隐藏没有任何匹配后代的分支，并展开含匹配的分支 */
   branches.forEach(b => {
@@ -1156,12 +1310,52 @@ searchInput.addEventListener('input', () => {
   matchRows.forEach(r => {
     const info = JSON.parse(r.dataset.item || '{}');
     const nameEl = r.querySelector('.name');
-    if (nameEl) nameEl.innerHTML = info.n.replace(re, '<mark>$1</mark>');
+    if (!nameEl) return;
+    nameEl.replaceChildren();
+    info.n.split(re).forEach((part,i) => {
+      if (i % 2 === 0) nameEl.append(part);
+      else {
+        const mark = document.createElement('mark');
+        mark.textContent = part;
+        nameEl.append(mark);
+      }
+    });
   });
-  searchCount.textContent = matchRows.size ? matchRows.size + ' 项' : '无结果';
+  searchCount.textContent = matches.length || matchRows.size
+    ? matches.length + ' 条 · ' + matchRows.size + ' 个节点' : '无结果';
 });
 
 /* ══════════════ 渲染右侧说明 ══════════════ */
+function sourceSnippet(source) {
+  const details = document.createElement('details');
+  details.className = 'card-evidence source-snippet';
+  const summary = document.createElement('summary');
+  summary.textContent = '核对源码 · ' + source.path + '  L' + source.start + '–' + source.end;
+  const revision = document.createElement('small');
+  revision.textContent = [source.symbol, MAP_META.revision].filter(Boolean).join(' · ');
+  const pre = document.createElement('pre');
+  source.lines.forEach((code, i) => {
+    const line = document.createElement('span');
+    const num = document.createElement('span');
+    const n = source.start + i;
+    line.className = source.highlight.includes(n) ? 'line focus' : 'line';
+    num.className = 'num';
+    num.textContent = n;
+    line.append(num, code || ' ');
+    pre.append(line);
+  });
+  details.append(summary, revision, pre);
+  details.ontoggle = () => {
+    const hit = pre.querySelector('.search-hit');
+    if (!details.open) hit?.classList.remove('search-hit');
+    else if (!hit) {
+      const focus = pre.querySelector('.focus');
+      if (focus) pre.scrollTop = focus.offsetTop - pre.offsetTop - 45;
+    }
+    if (activeTree) drawLinks();
+  };
+  return details;
+}
 function renderDocs() {
   const root = document.getElementById('docs');
   const meta = { '新增': ['new', 'var(--green)'], '调整': ['mod', 'var(--amber)'],
@@ -1176,16 +1370,28 @@ function renderDocs() {
     const badge = showCategories && cls ? `<span class="badge ${cls}">${d.b}</span>` : '';
     const file = d.f ? `<div class="file">${d.f}</div>` : '';
     el.innerHTML = `<h3>${badge}${d.t}</h3>${file}${d.body}`;
+    if (d.source?.lines) el.append(sourceSnippet(d.source));
+    if (d.child?.href) el.append(pageLink('进入子图 · ' + d.child.title + ' →', d.child.href, 'open-map'));
+    if (guide.changes && Object.hasOwn(guide.changes, d.id)) {
+      const label = document.createElement('span');
+      label.className = 'change-tag';
+      label.textContent = guide.changes[d.id];
+      el.prepend(label);
+    }
     /* 点击说明卡 → 反向联动：高亮树行 + 图节点，连线从左贯穿到右 */
     el.addEventListener('click', event => {
-      if (event.target.closest('details, a')) return;
-      const row = [...document.querySelectorAll('.tnode')]
-        .find(r => { const info = JSON.parse(r.dataset.item || '{}'); return info.doc === d.id; });
-      if (row) {
-        expandAncestors(row);
-        setActive(row, true);
-        if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (event.target.closest('a')) return;
+      if (event.target.closest('details')) {
+        if (event.target.matches('.source-snippet > summary') && !el.classList.contains('active')) {
+          exitGuide();
+          clearSearch();
+          focusDoc(d.id);
+        }
+        return;
       }
+      exitGuide();
+      clearSearch();
+      focusDoc(d.id);
     });
     root.appendChild(el);
   });
@@ -1211,7 +1417,7 @@ function renderDocs() {
 }
 
 /* ══════════════ 联动核心 ══════════════ */
-let activeTree = null, pinned = false;
+let activeTree = null, pinned = false, activeTarget = null;
 const linkLayer = document.getElementById('linkLayer');
 const stage = document.getElementById('stage');
 const panelToggles = [...document.querySelectorAll('.panel-toggle')];
@@ -1251,7 +1457,10 @@ function findSvgMatches(keywords, includeHidden = false) {
   return out;
 }
 
-function setActive(treeEl, pin) {
+function setActive(treeEl, pin, {keepTab = false, target = null} = {}) {
+  activeTarget = target;
+  if (!treeEl || treeEl !== activeTree) document.querySelector('.source-snippet .search-hit')?.classList.remove('search-hit');
+  document.querySelector('.search-focus')?.classList.remove('search-focus');
   document.querySelectorAll('.tnode.active').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.doc.active').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.mermaid-box .hl, .mermaid-box .hl2').forEach(n => n.classList.remove('hl', 'hl2'));
@@ -1263,6 +1472,7 @@ function setActive(treeEl, pin) {
   const info = JSON.parse(treeEl.dataset.item || '{}');
   const docEl = document.getElementById('doc-' + info.doc);
   if (docEl) {
+    if (pin && docEl.style.display === 'none') document.querySelector('.dchip[data-f="all"]')?.click();
     docEl.classList.add('active');
     if (docEl.scrollIntoView) docEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -1270,13 +1480,13 @@ function setActive(treeEl, pin) {
   if (matches.length) {
     /* 滚动主目标进入视野（第一个匹配） */
     const box = matches[0].box;
-    const mRect = matches[0].el.getBoundingClientRect();
+    const mRect = (target || matches[0].el).getBoundingClientRect();
     const wrapEl = box.parentElement;
     const viewport = wrapEl.getBoundingClientRect();
     const left = mRect.left < viewport.left || mRect.right > viewport.right
       ? mRect.left - viewport.left - 24 : 0;
     wrapEl.scrollBy({ left, top: mRect.top - viewport.top - 100, behavior: 'smooth' });
-  } else if (info.kw && info.kw.length) {
+  } else if (!keepTab && info.kw && info.kw.length) {
     /* 当前标签页没有匹配节点 → 自动切到有关键词的标签页 */
     const tabOrder = TABS;
     const cur = document.querySelector('.tab.on').dataset.tab;
@@ -1323,6 +1533,11 @@ function drawLinks() {
     const d = Math.abs(mr.cy - tRel.cy);
     if (d < bestD) { bestD = d; main = m; mainRel = mr; }
   });
+  const clicked = matches.find(m => m.el === activeTarget);
+  if (clicked) {
+    main = clicked;
+    mainRel = rel(main.el.getBoundingClientRect());
+  }
   main.el.classList.add('hl');
   matches.forEach(m => { if (m !== main) m.el.classList.add('hl2'); });
 
@@ -1364,12 +1579,11 @@ function bindReverse() {
     g.style.cursor = 'pointer';
     g.addEventListener('click', () => {
       const txt = (g.textContent || '').trim();
-      const hit = TREE_SEARCH.find(it => it.doc && (it.kw || []).some(k => txt.includes(k)) && it.t !== 'method');
-      const fallback = TREE_SEARCH.find(it => it.doc && (it.kw || []).some(k => txt.includes(k)));
-      const target = hit || fallback;
+      const target = matchRow(txt);
       if (target) {
+        exitGuide();
         const el = target._row;
-        if (el) { expandAncestors(el); setActive(el, true); }
+        if (el) { clearSearch(); expandAncestors(el); setActive(el, true, {target: g}); }
       }
     });
   }));
@@ -1524,20 +1738,23 @@ function selectTab(name) {
   document.querySelectorAll('.diagram-wrap').forEach(w => w.classList.remove('on'));
   document.getElementById('wrap-' + name).classList.add('on');
   renderLegend(name);
-  requestAnimationFrame(() => { applyZoom(name); if (activeTree) drawLinks(); });
+  // 链接恢复和导览会紧接着读取图节点坐标，先按当前可见宽度适配。
+  applyZoom(name);
+  if (activeTree) requestAnimationFrame(drawLinks);
 }
 document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+  tab.addEventListener('click', () => { exitGuide(); selectTab(tab.dataset.tab); });
 });
-document.getElementById('clearBtn').addEventListener('click', () => setActive(null, false));
+document.getElementById('clearBtn').addEventListener('click', () => { exitGuide(); setActive(null, false); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    exitGuide();
     const opened = panelToggles.find(button => button.getAttribute('aria-expanded') === 'true' && button.offsetWidth);
     if (opened) { showPanel(''); opened.focus(); }
     setActive(null, false);
     searchInput.blur();
   }
-  if (tourStep >= 0) {
+  if (tourStep >= 0 && !e.target.matches('input,select,textarea')) {
     if (e.key === 'ArrowRight') goStep(tourStep + 1);
     if (e.key === 'ArrowLeft') goStep(tourStep - 1);
   }
@@ -1551,7 +1768,10 @@ document.querySelectorAll('.diagram-wrap').forEach(w => w.addEventListener('scro
    scroll 事件不冒泡，挂外壳永远收不到（issue #3）；真正滚动的是内部 #tree/#docs（overflow:auto） */
 document.getElementById('docs').addEventListener('scroll', () => { if (activeTree) drawLinks(); });
 document.getElementById('tree').addEventListener('scroll', () => { if (activeTree) drawLinks(); });
-document.getElementById('treePanel').addEventListener('mouseleave', () => { if (!pinned) setActive(null, false); });
+function canPreview() {
+  return !pinned && !scenario?.current() && tourStep < 0 && !document.querySelector('.search-focus');
+}
+document.getElementById('treePanel').addEventListener('mouseleave', () => { if (canPreview()) setActive(null, false); });
 
 /* ══════════════ 主线导航条引擎（数据 TOUR 在文件头数据区） ══════════════ */
 
@@ -1580,6 +1800,8 @@ function findRowByName(part) {
   });
 }
 function goStep(i) {
+  scenario?.clear();
+  clearSearch();
   if (i < 0 || i >= TOUR.length) return endTour();
   tourStep = i;
   const s = TOUR[i];
@@ -1672,6 +1894,145 @@ function renderLegend(tab) {
   ).join('');
 }
 
+// 优先命中节点开头的方法或类名，再比关键词长度，避免说明里的共享词截走目标。
+function matchRow(text) {
+  text = text.trim();
+  let result, score = 0;
+  for (const item of TREE_SEARCH) {
+    if (!item.doc) continue;
+    for (const k of item.kw) {
+      const weight = (text.startsWith(k) ? text.length * 2 : 0) + k.length * 2 + Number(item.t !== 'method');
+      if (k && weight > score && text.includes(k)) { result = item; score = weight; }
+    }
+  }
+  return result;
+}
+
+function exitGuide() {
+  document.querySelector('.search-focus')?.classList.remove('search-focus');
+  document.querySelector('.source-snippet .search-hit')?.classList.remove('search-hit');
+  scenario?.clear();
+  if (tourStep >= 0) endTour();
+}
+function onScenarioChange() {
+  showPanel('');
+  clearSearch();
+}
+function pageLink(title, href, cls = '') {
+  const a = document.createElement('a');
+  a.textContent = title;
+  a.href = href;
+  a.className = cls;
+  return a;
+}
+function docRows(id) {
+  return TREE_SEARCH.filter(it => it.doc === id);
+}
+function currentLocation() {
+  const route = scenario?.current();
+  const p = new URLSearchParams({tab: document.querySelector('.tab.on').dataset.tab});
+  if (route) { p.set('scenario', route.id); p.set('step', route.step + 1); }
+  if (tourStep >= 0) p.set('tour', tourStep + 1);
+  const label = document.querySelector('.search-focus');
+  if (label) p.set('label', label.dataset.index);
+  const doc = document.querySelector('.doc.active');
+  if (doc) {
+    const id = doc.id.slice(4);
+    p.set('doc', id);
+    // 同一张卡可以解释多个类或方法。旧位置没有行号，仍定位到第一项。
+    const row = docRows(id).findIndex(it => it._row === activeTree);
+    if (row > 0) p.set('row', row);
+    if (doc.querySelector('.source-snippet[open]')) p.set('source', '1');
+  }
+  return p;
+}
+function focusDoc(id, source = false, keepTab = false, rowIndex = 0) {
+  const card = document.getElementById('doc-' + id);
+  if (!card) return;
+  const rows = docRows(id);
+  const row = (rows[rowIndex] || rows[0])?._row;
+  if (row) {
+    expandAncestors(row);
+    setActive(row, true, {keepTab});
+    row.scrollIntoView({block: 'nearest'});
+  } else {
+    setActive(null, false);
+    card.classList.add('active');
+  }
+  const snippet = card.querySelector('.source-snippet');
+  if (source && snippet) snippet.open = true;
+  if (matchMedia('(max-width:1050px)').matches) showPanel('docPanel');
+  card.scrollIntoView({block: 'nearest'});
+}
+function restoreLocation(hash = location.hash.slice(1)) {
+  const p = new URLSearchParams(hash);
+  if (!['doc','scenario','tour','tab'].some(k => p.has(k))) return;
+  dismissWelcome();
+  exitGuide();
+  clearSearch();
+  setActive(null, false);
+  showPanel('');
+  const step = Number(p.get('tour')) - 1;
+  const selected = p.has('scenario') && scenario?.select(p.get('scenario'), Number(p.get('step') || 1) - 1);
+  if (!selected && Number.isInteger(step) && TOUR[step]) goStep(step);
+  if (!selected && tourStep < 0) {
+    if (TABS.includes(p.get('tab'))) selectTab(p.get('tab'));
+    if (p.has('label')) searchIndex.find(e => e.tab === p.get('tab') && e.index === Number(p.get('label')))?.open();
+    if (p.has('doc')) focusDoc(p.get('doc'), p.get('source') === '1', TABS.includes(p.get('tab')), Number(p.get('row')));
+  } else if (p.get('source') === '1') {
+    const snippet = document.querySelector('.doc.active .source-snippet');
+    if (snippet) { snippet.open = true; showPanel('docPanel'); }
+  }
+}
+function initNavigation() {
+  const crumbs = document.getElementById('breadcrumbs');
+  for (const p of guide.parents || []) {
+    crumbs.append(pageLink(p.title, p.href + '#' + new URLSearchParams({doc: p.doc})), '  /  ');
+  }
+  if (crumbs.childElementCount) {
+    crumbs.append(MAP_META.h1);
+    dismissWelcome();
+  }
+  if (guide.edition) {
+    const edition = document.getElementById('edition');
+    const count = Object.keys(guide.changes).length;
+    edition.append(guide.edition + ' · 本页 ' + count + ' 张卡有变化或受影响');
+    if (guide.peer) {
+      const swap = pageLink(guide.edition === '改前' ? '看改后 →' : '← 看改前', guide.peer, 'swap');
+      swap.onclick = () => {
+        const p = currentLocation();
+        // 另一版可能增删了步骤或图中文字。只有卡片 ID 和页签可以跨版本复用。
+        for (const key of ['label','scenario','step','tour','row']) p.delete(key);
+        swap.href = guide.peer + '#' + p;
+      };
+      edition.append(swap);
+    }
+    for (const it of TREE_SEARCH) {
+      if (Object.hasOwn(guide.changes, it.doc)) it._row.classList.add('changed');
+    }
+    for (const g of document.querySelectorAll('.mermaid-box g.node, .mermaid-box g.actor, .mermaid-box g[data-et="participant"]')) {
+      const item = matchRow(g.textContent);
+      if (item && Object.hasOwn(guide.changes, item.doc)) g.classList.add('changed');
+    }
+  }
+  const copy = document.getElementById('copyLink');
+  copy.onclick = async () => {
+    const url = new URL(location.href);
+    url.hash = currentLocation().toString();
+    const local = url.protocol === 'file:';
+    const position = local ? url.pathname.split('/').pop() + url.hash : url.href;
+    try {
+      await navigator.clipboard.writeText(position);
+      copy.textContent = local ? '已复制 · 粘贴到同页搜索框后回车' : '已复制链接';
+      setTimeout(() => { copy.textContent = '复制当前位置'; }, 2000);
+    } catch {
+      window.prompt(local ? '复制后粘贴到同页搜索框，按回车打开' : '请复制地图位置链接', position);
+    }
+  };
+  addEventListener('hashchange', () => restoreLocation());
+  restoreLocation();
+}
+
 /* ══════════════ 启动 ══════════════ */
 renderTree();
 renderDocs();
@@ -1687,6 +2048,9 @@ try {
   }
   bindReverse();
   selectTab(document.querySelector('.tab.on')?.dataset.tab || TABS[0]);
+  if (guide.scenarios?.length) scenario = initScenarios(guide.scenarios);
+  indexContent();
+  initNavigation();
 } catch (err) {
   const firstBox = document.getElementById('box-' + TABS[0]);
   if (firstBox) firstBox.innerHTML =
